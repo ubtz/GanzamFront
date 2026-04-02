@@ -1,0 +1,101 @@
+:root {
+  --bg: #f7efe4;
+  --bg-accent: #fff8f0;
+  --panel: rgba(255, 250, 243, 0.84);
+  --field: rgba(255, 255, 255, 0.72);
+  --line: rgba(113, 75, 34, 0.14);
+  --ink: #5e4630;
+  --ink-strong: #25180d;
+  --muted-strong: #9a6f45;
+  --accent: #d8772f;
+  --accent-strong: #b84c21;
+  --accent-ring: rgba(216, 119, 47, 0.18);
+  --console: #201711;
+  --console-ink: #f6ddc9;
+  --shadow-soft: 0 18px 60px rgba(84, 47, 20, 0.12);
+  --shadow-focus: 0 22px 50px rgba(184, 76, 33, 0.16);
+  --sans: 'Segoe UI', 'Trebuchet MS', sans-serif;
+  --mono: 'Cascadia Code', 'Consolas', monospace;
+  font: 16px/1.5 var(--sans);
+  color: var(--ink);
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.75), transparent 34%),
+    radial-gradient(circle at top right, rgba(216, 119, 47, 0.12), transparent 28%),
+    linear-gradient(180deg, var(--bg-accent), var(--bg));
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.4), transparent 88%);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+p,
+pre {
+  margin-top: 0;
+}
+
+h1,
+h2 {
+  color: var(--ink-strong);
+  line-height: 1.05;
+}
+
+h1 {
+  font-size: clamp(2.7rem, 5vw, 4.8rem);
+  letter-spacing: -0.05em;
+  margin-bottom: 18px;
+  max-width: 11ch;
+}
+
+h2 {
+  font-size: 1.7rem;
+}
+
+code,
+pre {
+  font-family: var(--mono);
+}
+
+code {
+  padding: 0.14rem 0.38rem;
+  border-radius: 8px;
+  background: rgba(94, 70, 48, 0.08);
+  color: var(--ink-strong);
+}
+
+@media (max-width: 640px) {
+  :root {
+    font-size: 15px;
+  }
+}
