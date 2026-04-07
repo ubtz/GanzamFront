@@ -207,92 +207,32 @@ function ImageUploadPage({ session }) {
   }
 
   return (
-    <main className="page-shell upload-shell">
-      <section className="shop-nav upload-nav">
-        <div>
-          <p className="eyebrow">Ganzam media studio</p>
-          <strong className="shop-brand">Image upload workspace</strong>
-        </div>
-        <div className="shop-nav-actions">
-          <span className="shop-chip">Signed in as {session?.user?.phone ?? 'Operator'}</span>
-          <button type="button" className="secondary-pill-button" onClick={() => navigate('/home')}>
-            Back to home
-          </button>
-        </div>
+    <main className="page-shell upload-shell candy-upload-shell">
+      <section className="candy-topbar">
+        <span>Media studio</span>
+        <button type="button" onClick={() => navigate('/home')}>
+          Back home
+        </button>
       </section>
 
-      <section className="upload-hero">
-        <article className="upload-intro-card">
-          <p className="card-kicker">S3 upload</p>
-          <h1>Turn local images into ready-to-use URLs.</h1>
-          <p className="upload-lead">
-            Drop in a product shot, menu banner, or category image, then send it to the Ganzam bucket and
-            grab the generated URL for the next step in your workflow.
-          </p>
-          <div className="upload-stat-row">
-            <div className="api-card">
-              <p className="meta-label">Accepted</p>
-              <strong>JPG, PNG, GIF, WEBP</strong>
-            </div>
-            <div className="api-card">
-              <p className="meta-label">Target</p>
-              <strong>{UPLOAD_API_URL}</strong>
-            </div>
+      <section className="candy-upload-grid">
+        <label
+          className={isDragging ? 'candy-upload-drop is-dragging' : 'candy-upload-drop'}
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+        >
+          <input type="file" accept="image/*" onChange={handleInputChange} />
+          <span>Upload</span>
+          <small>{selectedFile ? selectedFile.name : 'Drop image or click here'}</small>
+        </label>
+
+        <article className="candy-upload-side">
+          <div className={`candy-upload-status result-${uploadState.status}`}>
+            <p className="card-kicker">Status</p>
+            <h2>{uploadState.title}</h2>
+            <p className="result-message">{uploadState.message}</p>
           </div>
-        </article>
-
-        <article className={`promo-card upload-status-card result-${uploadState.status}`}>
-          <p className="card-kicker">Status</p>
-          <h2>{uploadState.title}</h2>
-          <p className="result-message">{uploadState.message}</p>
-          {uploadState.key ? (
-            <div className="upload-meta-block">
-              <span className="meta-label">Object key</span>
-              <code>{uploadState.key}</code>
-            </div>
-          ) : null}
-          {uploadState.url ? (
-            <div className="upload-meta-block">
-              <span className="meta-label">Public URL</span>
-              <a href={uploadState.url} target="_blank" rel="noreferrer">
-                {uploadState.url}
-              </a>
-            </div>
-          ) : null}
-          {uploadState.mini?.url ? (
-            <div className="upload-meta-block">
-              <span className="meta-label">Mini</span>
-              <a href={uploadState.mini.url} target="_blank" rel="noreferrer">
-                {uploadState.mini.url}
-              </a>
-            </div>
-          ) : null}
-          {uploadState.medium?.url ? (
-            <div className="upload-meta-block">
-              <span className="meta-label">Medium</span>
-              <a href={uploadState.medium.url} target="_blank" rel="noreferrer">
-                {uploadState.medium.url}
-              </a>
-            </div>
-          ) : null}
-        </article>
-      </section>
-
-      <section className="upload-grid">
-        <article className="home-panel upload-panel">
-          <p className="card-kicker">Select image</p>
-          <h2>Drop a file here or browse from your device</h2>
-
-          <label
-            className={isDragging ? 'upload-dropzone is-dragging' : 'upload-dropzone'}
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-          >
-            <input type="file" accept="image/*" onChange={handleInputChange} />
-            <span className="upload-dropzone-title">Drag and drop your image</span>
-            <span className="upload-dropzone-copy">or click to browse local files</span>
-          </label>
 
           {selectedFile ? (
             <div className="upload-file-summary">
@@ -311,7 +251,7 @@ function ImageUploadPage({ session }) {
             </div>
           ) : null}
 
-          <div className="upload-action-row">
+          <div className="candy-upload-actions">
             <button type="button" onClick={handleUpload} disabled={isUploading}>
               {isUploading ? 'Uploading...' : 'Upload to S3'}
             </button>
@@ -324,22 +264,24 @@ function ImageUploadPage({ session }) {
               Copy URL
             </button>
           </div>
+
+          {uploadState.url ? (
+            <div className="upload-meta-block candy-upload-url">
+              <span className="meta-label">Public URL</span>
+              <a href={uploadState.url} target="_blank" rel="noreferrer">
+                {uploadState.url}
+              </a>
+            </div>
+          ) : null}
         </article>
+      </section>
 
-        <article className="home-panel upload-preview-panel">
-          <p className="card-kicker">Preview</p>
-          <h2>See the image before sending it</h2>
-
+      <section className="candy-preview-section">
+        <article className="candy-preview-card">
+          <span>Preview</span>
           {previewUrl ? (
-            <div className="upload-preview-frame">
-              <img src={previewUrl} alt={selectedFile?.name ?? 'Selected upload preview'} />
-            </div>
-          ) : (
-            <div className="upload-preview-placeholder">
-              <strong>No image selected yet</strong>
-              <p>Your preview will appear here after you choose a file.</p>
-            </div>
-          )}
+            <img src={previewUrl} alt={selectedFile?.name ?? 'Selected upload preview'} />
+          ) : null}
         </article>
       </section>
     </main>
