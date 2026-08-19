@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 
-const UPLOAD_API_URL = import.meta.env.VITE_UPLOAD_API_URL ?? '/api/v1/upload'
+const UPLOAD_API_URL = import.meta.env.VITE_UPLOAD_API_URL ?? 'http://192.168.4.110:8081/api/v1/upload'
+const UPLOAD_API_KEY = import.meta.env.VITE_UPLOAD_API_KEY ?? ''
+
+const uploadVariants = [
+  { value: 'banner', label: 'Banner', description: 'Full size' },
+  { value: 'medium', label: 'Medium + Mini', description: '800px and 200px' },
+]
 
 const initialUploadState = {
   status: 'idle',
@@ -9,6 +14,7 @@ const initialUploadState = {
   message: 'Choose a JPG, PNG, GIF, or WEBP image to send to Ganzam storage.',
   url: '',
   key: '',
+  variant: 'banner',
   mini: null,
   medium: null,
 }
@@ -42,9 +48,22 @@ function formatFileSize(bytes) {
   return `${value.toFixed(value >= 10 || unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`
 }
 
-function ImageUploadPage({ session }) {
-  const navigate = useNavigate()
+function getPublicUrls(uploadState) {
+  const labels = {
+    banner: 'Banner',
+    medium: 'Medium',
+  }
+
+  return [
+    { label: labels[uploadState.variant] ?? 'Image', url: uploadState.url },
+    { label: 'Mini', url: uploadState.mini?.url },
+    { label: 'Medium', url: uploadState.medium?.url },
+  ].filter((item, index, list) => item.url && list.findIndex((candidate) => candidate.url === item.url) === index)
+}
+
+function ImageUploadPage() {
   const [selectedFile, setSelectedFile] = useState(null)
+  const [selectedVariant, setSelectedVariant] = useState('banner')
   const [isDragging, setIsDragging] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [uploadState, setUploadState] = useState(initialUploadState)
@@ -77,6 +96,7 @@ function ImageUploadPage({ session }) {
         message: 'Please choose an image file before uploading.',
         url: '',
         key: '',
+        variant: selectedVariant,
         mini: null,
         medium: null,
       })
@@ -87,9 +107,10 @@ function ImageUploadPage({ session }) {
     setUploadState({
       status: 'idle',
       title: 'Ready to upload',
-      message: 'Your image preview is ready. Send it to S3 when you are ready.',
+        message: 'Your image preview is ready. Send it to Ganzam storage when you are ready.',
       url: '',
       key: '',
+      variant: selectedVariant,
       mini: null,
       medium: null,
     })
@@ -123,6 +144,21 @@ function ImageUploadPage({ session }) {
         message: 'Choose an image first so we can upload it.',
         url: '',
         key: '',
+        variant: selectedVariant,
+        mini: null,
+        medium: null,
+      })
+      return
+    }
+
+    if (!UPLOAD_API_KEY) {
+      setUploadState({
+        status: 'error',
+        title: 'Upload key missing',
+        message: 'Set VITE_UPLOAD_API_KEY before uploading.',
+        url: '',
+        key: '',
+        variant: selectedVariant,
         mini: null,
         medium: null,
       })
@@ -131,14 +167,16 @@ function ImageUploadPage({ session }) {
 
     const formData = new FormData()
     formData.append('image', selectedFile)
+    formData.append('variant', selectedVariant)
 
     setIsUploading(true)
     setUploadState({
       status: 'loading',
       title: 'Uploading image',
-      message: 'Sending your image to AWS S3 and creating its public URL.',
+      message: `Sending your ${selectedVariant} image to Ganzam storage and creating its public URL.`,
       url: '',
       key: '',
+      variant: selectedVariant,
       mini: null,
       medium: null,
     })
@@ -146,11 +184,9 @@ function ImageUploadPage({ session }) {
     try {
       const response = await fetch(UPLOAD_API_URL, {
         method: 'POST',
-        headers: session?.token
-          ? {
-              Authorization: `Bearer ${session.token}`,
-            }
-          : undefined,
+        headers: {
+          'X-API-Key': UPLOAD_API_KEY,
+        },
         body: formData,
       })
 
@@ -176,6 +212,7 @@ function ImageUploadPage({ session }) {
         message: 'Your file is stored and ready to use in products, banners, or categories.',
         url: data?.url ?? '',
         key: data?.key ?? '',
+        variant: data?.variant ?? selectedVariant,
         mini: data?.mini ?? null,
         medium: data?.medium ?? null,
       })
@@ -186,6 +223,7 @@ function ImageUploadPage({ session }) {
         message: error.message,
         url: '',
         key: '',
+        variant: selectedVariant,
         mini: null,
         medium: null,
       })
@@ -195,24 +233,24 @@ function ImageUploadPage({ session }) {
   }
 
   const copyUrl = async () => {
-    if (!uploadState.url || typeof navigator === 'undefined' || !navigator.clipboard) {
+    const publicUrls = getPublicUrls(uploadState)
+    if (publicUrls.length === 0 || typeof navigator === 'undefined' || !navigator.clipboard) {
       return
     }
 
-    await navigator.clipboard.writeText(uploadState.url)
+    await navigator.clipboard.writeText(publicUrls.map((item) => `${item.label}: ${item.url}`).join('\n'))
     setUploadState((current) => ({
       ...current,
-      message: 'Image URL copied to clipboard.',
+      message: 'Public URLs copied to clipboard.',
     }))
   }
+
+  const publicUrls = getPublicUrls(uploadState)
 
   return (
     <main className="page-shell upload-shell candy-upload-shell">
       <section className="candy-topbar">
         <span>Media studio</span>
-        <button type="button" onClick={() => navigate('/home')}>
-          Back home
-        </button>
       </section>
 
       <section className="candy-upload-grid">
@@ -251,26 +289,47 @@ function ImageUploadPage({ session }) {
             </div>
           ) : null}
 
+          <div className="upload-variant-control" aria-label="Upload image type">
+            {uploadVariants.map((variant) => (
+              <button
+                key={variant.value}
+                type="button"
+                className={selectedVariant === variant.value ? 'is-active' : ''}
+                onClick={() => setSelectedVariant(variant.value)}
+              >
+                <span>{variant.label}</span>
+                <small>{variant.description}</small>
+              </button>
+            ))}
+          </div>
+
           <div className="candy-upload-actions">
             <button type="button" onClick={handleUpload} disabled={isUploading}>
-              {isUploading ? 'Uploading...' : 'Upload to S3'}
+              {isUploading ? 'Uploading...' : 'Upload'}
             </button>
             <button
               type="button"
               className="secondary-pill-button"
               onClick={copyUrl}
-              disabled={!uploadState.url}
+              disabled={publicUrls.length === 0}
             >
-              Copy URL
+              Copy URLs
             </button>
           </div>
 
-          {uploadState.url ? (
+          {publicUrls.length > 0 ? (
             <div className="upload-meta-block candy-upload-url">
-              <span className="meta-label">Public URL</span>
-              <a href={uploadState.url} target="_blank" rel="noreferrer">
-                {uploadState.url}
-              </a>
+              <span className="meta-label">Public URLs</span>
+              <div className="public-url-list">
+                {publicUrls.map((item) => (
+                  <div className="public-url-item" key={item.label}>
+                    <strong>{item.label}</strong>
+                    <a href={item.url} target="_blank" rel="noreferrer">
+                      {item.url}
+                    </a>
+                  </div>
+                ))}
+              </div>
             </div>
           ) : null}
         </article>
